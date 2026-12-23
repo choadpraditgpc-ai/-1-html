@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ประกาศหยุดจ่ายกระแสไฟฟ้าชั่วคราว</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel (.xlsx / .xls) Import -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pea: {
+                            50: '#f5f0f9',
+                            100: '#ebd9f2',
+                            500: '#74048e',
+                            600: '#5e0373',
+                            700: '#490259',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .map-container iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 0.8); }
+            50% { border-color: rgba(239, 68, 68, 0.2); }
+        }
+        .animate-pulse-border {
+            animation: pulse-border 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-pea-700 via-pea-600 to-purple-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-white/15 rounded-xl backdrop-blur-sm border border-white/20">
+                        <i data-lucide="zap-off" class="w-6 h-6 text-amber-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">ประกาศหยุดจ่ายกระแสไฟฟ้าชั่วคราว</h1>
+                        <p class="text-xs sm:text-sm text-purple-100 opacity-90">การไฟฟ้าส่วนภูมิภาคสาขาห้วยยอด</p>
+                    </div>
+                </div>
+                <div class="hidden items-center gap-2">
+                    <button onclick="openImportModal()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg text-sm font-medium transition-all active:scale-95">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>นำเข้าข้อมูล Excel / KML / CSV</span>
+                    </button>
+                    <button onclick="clearAllMeters()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-red-500/90 hover:bg-red-600 border border-red-400/50 rounded-lg text-sm font-medium transition-all active:scale-95">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">ลบข้อมูลทั้งหมด</span>
+                    </button>
+                    <a href="https://www.google.com/maps/d/viewer?mid=1Je237o_SlGwToK3Ap1BywbpKSN9_zzE&ll=7.908244844232765%2C99.728025&z=15" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-lg text-sm font-semibold shadow-sm transition-all active:scale-95">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">เปิดแผนที่ต้นฉบับ</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Outage Announcement Info (Added) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 1. วัน-เวลา หยุดจ่ายกระแสไฟฟ้า -->
+            <div class="bg-white rounded-2xl shadow-sm border border-amber-200 p-5 flex items-start gap-4">
+                <div class="p-3 bg-amber-100 text-amber-700 rounded-xl flex-shrink-0">
+                    <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">1. วัน-เวลา หยุดจ่ายกระแสไฟฟ้า</h2>
+                    <ul class="text-sm text-slate-700 space-y-0.5">
+                        <li class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            วันจันทร์ ที่ 28 ธันวาคม 2569
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            เวลา 09.00 น. ถึง 16.30 น.
+                        </li>
+                    </ul>
+                    <div class="pt-2 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                        <span class="font-semibold text-slate-700">สถานะการจ่ายไฟ:</span>
+                        <span id="powerStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            จ่ายไฟปกติ
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. พื้นที่ขอบเขตที่ได้รับผลกระทบ -->
+            <div class="bg-white rounded-2xl shadow-sm border border-red-200 p-5 flex items-start gap-4">
+                <div class="p-3 bg-red-100 text-red-600 rounded-xl flex-shrink-0">
+                    <i data-lucide="map-pinned" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">2. พื้นที่ขอบเขตที่ได้รับผลกระทบ</h2>
+                    <ul class="text-sm text-slate-700 space-y-0.5">
+                        <li class="flex items-start gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-2 flex-shrink-0"></span>
+                            <span>บ้านหัวเขา, บ้านป่ายาง, ตำบลหนองช้างแล่น</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+            <div class="max-w-3xl mx-auto text-center space-y-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-pea-50 text-pea-600 border border-pea-100">
+                    <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                    ฐานข้อมูลปัจจุบัน: <span id="meterCountBadge" class="font-bold">0</span> รายการ
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">ค้นหาหมายเลขมิเตอร์ (Meter)</h2>
+                <p class="text-sm text-slate-500">พิมพ์หมายเลขมิเตอร์ของท่านเพื่อตรวจสอบผลกระทบจากไฟฟ้าดับ</p>
+
+                <!-- Sample Bill Button -->
+                <div class="flex justify-center pt-1">
+                    <button
+                        type="button"
+                        onclick="openBillSampleModal()"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-purple-50 hover:bg-purple-100 text-pea-700 border border-purple-200 rounded-xl text-xs sm:text-sm font-medium transition-all active:scale-95 shadow-sm"
+                    >
+                        <i data-lucide="receipt" class="w-4 h-4 text-pea-600"></i>
+                        <span>ดูตัวอย่างวิธีดูหมายเลขมิเตอร์บนใบแจ้งค่าไฟ</span>
+                    </button>
+                </div>
+
+                <!-- Search Form -->
+                <form id="searchForm" onsubmit="handleSearch(event)" class="relative mt-4">
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-lucide="search" class="w-5 h-5 text-slate-400"></i>
+                            </div>
+                            <input
+                                type="text"
+                                id="meterInput"
+                                placeholder="เช่น 56012345, M-001 หรือชื่อสถานที่..."
+                                class="w-full pl-11 pr-10 py-3.5 bg-slate-50 border border-slate-300 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-pea-500 focus:border-pea-500 focus:bg-white transition-all"
+                                autocomplete="off"
+                            >
+                            <button type="button" onclick="clearSearch()" id="clearBtn" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i data-lucide="x-circle" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <button
+                            type="submit"
+                            class="px-7 py-3.5 bg-pea-600 hover:bg-pea-700 text-white font-semibold rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 active:scale-95"
+                        >
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>ตรวจสอบ</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Quick Sample Chips -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs">
+                    <span class="text-slate-400">ทดลองค้นหา:</span>
+                    <button type="button" onclick="quickSearch('22368315')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">22368315</button>
+                    <button type="button" onclick="quickSearch('5801281220')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">5801281220</button>
+                    <button type="button" onclick="quickSearch('99999999')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">99999999 (ไม่พบ)</button>
+                </div>
+            </div>
+
+            <!-- Result Display Area -->
+            <div id="resultContainer" class="max-w-3xl mx-auto mt-6 hidden">
+                <!-- Dynamic content injected here -->
+            </div>
+        </section>
+
+        <!-- Two Column Layout: Map & List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Embedded Google My Maps -->
+            <section class="lg:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-1.5 bg-red-100 text-red-600 rounded-lg">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800 text-sm sm:text-base">แผนที่ภาพรวมพื้นที่ไฟฟ้าดับ</h3>
+                            <p class="text-xs text-slate-500">แสดงข้อมูลจาก Google My Maps โดยตรง</p>
+                        </div>
+                    </div>
+                    <button onclick="openAddMeterModal()" class="text-xs font-medium text-pea-600 hover:text-pea-700 bg-pea-50 hover:bg-pea-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        เพิ่มมิเตอร์
+                    </button>
+                </div>
+                <div class="map-container relative w-full h-[380px] sm:h-[460px] bg-slate-100">
+                    <iframe
+                        src="https://www.google.com/maps/d/embed?mid=1Je237o_SlGwToK3Ap1BywbpKSN9_zzE&ehbc=2E312F&ll=7.908244844232765,99.728025&z=15"
+                        loading="lazy"
+                        title="Google My Maps พื้นที่ไฟดับ">
+                    </iframe>
+                </div>
+            </section>
+
+            <!-- Meter Reference List & Report Log (ซ่อนไว้ไม่แสดง) -->
+            <section class="hidden lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-1.5 bg-red-100 text-red-600 rounded-lg">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800 text-sm sm:text-base">แผนที่อ้างอิงพื้นที่ไฟดับ</h3>
+                            <p class="text-xs text-slate-500">แสดงข้อมูลจาก Google My Maps โดยตรง</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="map-container relative w-full h-[380px] sm:h-[460px] bg-slate-100">
+                    <iframe
+                        src="https://www.google.com/maps/d/embed?mid=1Je237o_SlGwToK3Ap1BywbpKSN9_zzE&ehbc=2E312F&ll=7.908244844232765,99.728025&z=15"
+                        loading="lazy"
+                        title="Google My Maps พื้นที่ไฟดับ">
+                    </iframe>
+                </div>
+            </section>
+
+            <!-- Meter Reference List & Report Log -->
+            <section class="hidden lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-1.5 bg-purple-100 text-pea-600 rounded-lg">
+                            <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800 text-sm sm:text-base">รายการมิเตอร์ในระบบอ้างอิง</h3>
+                            <p class="text-xs text-slate-500">คลิกที่รายการเพื่อตรวจสอบผล</p>
+                        </div>
+                    </div>
+                    <button onclick="openAddMeterModal()" class="text-xs font-medium text-pea-600 hover:text-pea-700 bg-pea-50 hover:bg-pea-100 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        เพิ่มมิเตอร์
+                    </button>
+                </div>
+
+                <!-- List -->
+                <div id="meterList" class="divide-y divide-slate-100 overflow-y-auto max-h-[380px] sm:max-h-[460px] p-2 space-y-1">
+                    <!-- Dynamic items injected here -->
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Import KML/CSV Modal -->
+    <div id="importModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-5 h-5 text-pea-600"></i>
+                    นำเข้าข้อมูลจาก Google My Maps
+                </h3>
+                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm text-slate-600">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-800 text-xs space-y-1">
+                    <p class="font-semibold">วิธีนำเข้าข้อมูล:</p>
+                    <ol class="list-decimal list-inside space-y-0.5">
+                        <li><strong>ไฟล์ Excel (.xlsx / .xls):</strong> ระบบจะดึงหมายเลขจากคอลัมน์ <strong>"PEA มิเตอร์"</strong> และรายละเอียดจากคอลัมน์ <strong>AH, AI, AJ</strong> อัตโนมัติ</li>
+                        <li><strong>ไฟล์ KML / CSV:</strong> ส่งออกจาก Google My Maps แล้วอัปโหลดได้ทันที</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block font-medium text-slate-700 mb-2">อัปโหลดไฟล์ .XLSX, .XLS, .KML หรือ .CSV</label>
+                    <input type="file" id="fileImportInput" accept=".xlsx,.xls,.kml,.csv,.txt" onchange="handleFileImport(event)" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-pea-50 file:text-pea-700 hover:file:bg-pea-100 cursor-pointer border border-slate-200 rounded-xl">
+                </div>
+
+                <div>
+                    <label class="block font-medium text-slate-700 mb-2">อัปโหลดไฟล์ .KML หรือ .CSV</label>
+                    <input type="file" id="fileImportInput" accept=".kml,.csv,.txt" onchange="handleFileImport(event)" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-pea-50 file:text-pea-700 hover:file:bg-pea-100 cursor-pointer border border-slate-200 rounded-xl">
+                </div>
+
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-3 text-xs text-slate-400">หรือวางรายการมิเตอร์ (บรรทัดละ 1 หมายเลข)</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <div>
+                    <textarea id="bulkPasteInput" rows="4" placeholder="ตัวอย่าง:&#10;56012345&#10;56012346&#10;M-201 หมู่ 3" class="w-full p-3 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-pea-500 focus:outline-none"></textarea>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button onclick="closeImportModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-200 rounded-xl transition-colors">ยกเลิก</button>
+                <button onclick="handleBulkPaste()" class="px-5 py-2 text-sm font-semibold bg-pea-600 hover:bg-pea-700 text-white rounded-xl transition-colors">เพิ่มข้อมูลทั้งหมด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Single Meter Modal -->
+    <div id="addMeterModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800">เพิ่มข้อมูลมิเตอร์ที่กระทบไฟดับ</h3>
+                <button onclick="closeAddMeterModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddSingleMeter(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">หมายเลขมิเตอร์ / ชื่อจุด *</label>
+                    <input type="text" id="newMeterId" required placeholder="เช่น 56099887" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-pea-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">รายละเอียดเพิ่มเติม (ไม่บังคับ)</label>
+                    <input type="text" id="newMeterDetail" placeholder="เช่น ซอยวัด / หมู่ 2" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-pea-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddMeterModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-200 rounded-xl">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold bg-pea-600 hover:bg-pea-700 text-white rounded-xl">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sample Bill Image Modal -->
+    <div id="billSampleModal" onclick="if(event.target === this) closeBillSampleModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-5 h-5 text-pea-600"></i>
+                    ตัวอย่างใบแจ้งค่าไฟฟ้า (ตำแหน่งรหัสเครื่องวัด)
+                </h3>
+                <button type="button" onclick="closeBillSampleModal()" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto text-center space-y-3 bg-slate-100">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800 text-left flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                    <span>ให้ดูตัวเลขในกรอบสีแดงหัวข้อ <strong>"รหัสเครื่องวัด (PEA No.)"</strong> เพื่อนำมาใช้กรอกค้นหา</span>
+                </div>
+                <div class="rounded-xl overflow-hidden shadow-md border border-slate-200 bg-white">
+                    <img
+                        src="https://i.postimg.cc/jS5dQbkb/Capture-0000.jpg"
+                        alt="ตัวอย่างใบแจ้งค่าไฟฟ้า แสดงตำแหน่งรหัสเครื่องวัด (PEA No.)"
+                        class="w-full h-auto object-contain"
+                        onerror="this.onerror=null; this.src='https://placehold.co/450x750/f5f0f9/5e0373?text=Sample+Bill+Image';"
+                    >
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-white border-t border-slate-100 flex justify-end">
+                <button type="button" onclick="closeBillSampleModal()" class="px-5 py-2 text-sm font-semibold bg-pea-600 hover:bg-pea-700 text-white rounded-xl transition-colors">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">สำเร็จ</span>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลหมายเลขมิเตอร์ที่ดึงจากไฟล์ KML (โฟลเดอร์ มิเตอร์ (Meter) ทั้งหมด 218 รายการ)
+        const rawMeterIds = [
+            "22368315", "21650245", "21502631", "15576736", "18789723", "22026171", "21362866", "5801281220",
+            "16404543", "22026084", "22026114", "17532287", "22026085", "17532413", "22026115", "22026152",
+            "22026153", "22026147", "15244889", "22025539", "22026170", "19945958", "6001482613", "5800679388",
+            "6100058207", "21466595", "22026120", "21591926", "6100764477", "29414196", "21636457", "22026122",
+            "22026177", "16400532", "15369877", "20489985", "22026165", "21503002", "22026166", "17597089",
+            "18417477", "16405326", "29253260", "5801117588", "15368804", "24082854", "22026172", "22026184",
+            "22026186", "22026138", "22026096", "17594251", "22026174", "6001482617", "22792321", "5800930280",
+            "6200550372", "26526489", "6001482616", "15368803", "24854715", "5900959196", "22660004", "19946414",
+            "23617544", "6200666925", "6001170941", "24452498", "6500896133", "20234908", "21502628", "28798186",
+            "5800572543", "15244900", "6700783463", "5900959497", "6001482615", "16405417", "26525993", "17599171",
+            "26545668", "6602826374", "5700605759", "17501298", "6200863704", "21372932", "28798187", "25398688",
+            "27867922", "6800419121", "5600238725", "6602575273", "6600481133", "6001168237", "23617191", "22368429",
+            "22026097", "22026080", "22026081", "22658401", "22026099", "22026187", "18789728", "22026112",
+            "22026154", "20811805", "22026113", "17412207", "20211039", "6700678459", "5901001120", "6100765079",
+            "24973385", "24452533", "25433604", "27211460", "5600640934", "22026136", "27841718", "6200860697",
+            "27855580", "6700822679", "5700706778", "27739745", "28126540", "5800930233", "5600640755", "5600640786",
+            "19314970", "25012919", "30458319", "6001482614", "5700161582", "25994496", "27867395", "6500777010",
+            "5700605567", "6200592505", "5600639491", "29419458", "28685195", "5801384311", "6602909766", "5700702127",
+            "6101336396", "5800572542", "5801384442", "5801282020", "5701222813", "5900429045", "5900606044", "5900607129",
+            "5801548192", "5900958795", "6001482216", "6000450546", "6100764480", "18789724", "6200306322", "6200306314",
+            "6300810395", "6300532039", "5900959417", "6301065536", "6200223092", "6700678702", "25398685", "6200590454",
+            "5801473465", "5900900448", "6200863703", "6500121175", "5801474816", "16405805", "5800056288", "6101336395",
+            "29254068", "6500121236", "30600782", "27867969", "16404544", "5801117609", "6400261221", "5701224664",
+            "6001169522", "26068406", "6100765193", "5900899649", "27089440", "5600639497", "5701551703", "6800029419",
+            "6400261170", "6001169064", "6600925425", "6200306401", "25994497", "24973403", "5900959399", "6700678445",
+            "5900958797", "6602946031", "6603006660", "6700678483", "6602974984", "6201082838", "6700839576", "6700678680",
+            "6700678711", "6603103088", "6700679758", "5900899746", "5900958813", "6301067679", "6800419411", "6800419408",
+            "6603073820", "6800587897"
+        ];
+
+        let meterDatabase = rawMeterIds.map(id => ({
+            id: id,
+            detail: 'เฟสที่ติดตั้ง: AN',
+            source: 'KML'
+        }));
+
+        let searchHistory = [];
+
+        // Initialize Icons & Render
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            lucide.createIcons();
+            renderMeterList();
+            updateCountBadge();
+            updatePowerStatus();
+            // ตรวจสอบสถานะการจ่ายไฟทุกๆ 1 นาที
+            setInterval(updatePowerStatus, 60000);
+
+            // Show/hide clear button
+            const input = document.getElementById('meterInput');
+            const clearBtn = document.getElementById('clearBtn');
+            input.addEventListener('input', () => {
+                clearBtn.classList.toggle('hidden', input.value.trim() === '');
+            });
+        });
+
+        function loadFromLocalStorage() {
+            try {
+                const savedMeters = localStorage.getItem('outage_meters_db_v5');
+                if (savedMeters) {
+                    const parsed = JSON.parse(savedMeters);
+                    if (Array.isArray(parsed)) {
+                        meterDatabase = parsed;
+                    }
+                }
+                // ล้างข้อมูลเก่าที่เคยค้างอยู่ในเวอร์ชันก่อนหน้า
+                localStorage.removeItem('outage_meters_db_v4');
+                localStorage.removeItem('outage_meters_db_v3');
+                localStorage.removeItem('outage_meters_db_v2');
+                localStorage.removeItem('outage_meters_db');
+
+                const savedHistory = localStorage.getItem('outage_search_history');
+                if (savedHistory) {
+                    searchHistory = JSON.parse(savedHistory);
+                    renderHistory();
+                }
+            } catch (e) {
+                console.error('Error loading localStorage:', e);
+            }
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('outage_meters_db_v5', JSON.stringify(meterDatabase));
+                localStorage.setItem('outage_search_history', JSON.stringify(searchHistory));
+            } catch (e) {
+                console.error('Error saving localStorage:', e);
+            }
+        }
+
+        function clearAllMeters() {
+            meterDatabase = [];
+            localStorage.removeItem('outage_meters_db_v5');
+            localStorage.removeItem('outage_meters_db_v4');
+            localStorage.removeItem('outage_meters_db_v3');
+            localStorage.removeItem('outage_meters_db_v2');
+            localStorage.removeItem('outage_meters_db');
+            updateCountBadge();
+            renderMeterList();
+            document.getElementById('resultContainer').classList.add('hidden');
+            showToast('ลบข้อมูลหมายเลขมิเตอร์ทั้งหมดเรียบร้อยแล้ว');
+        }
+
+        function updateCountBadge() {
+            document.getElementById('meterCountBadge').textContent = meterDatabase.length;
+        }
+
+        function updatePowerStatus() {
+            const badge = document.getElementById('powerStatusBadge');
+            if (!badge) return;
+
+            // ช่วงเวลาหยุดจ่ายกระแสไฟฟ้า: วันจันทร์ที่ 28 ธันวาคม 2569 (2026) เวลา 09:00 - 16:30 น. (UTC+7)
+            const now = new Date();
+            const outageStart = new Date('2026-12-28T09:00:00+07:00');
+            const outageEnd = new Date('2026-12-28T16:30:00+07:00');
+
+            if (now >= outageStart && now <= outageEnd) {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-red-100 text-red-700 border border-red-200 animate-pulse';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span>หยุดจ่ายกระแสไฟฟ้าชั่วขณะเพื่อการปฏิบัติงาน';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>จ่ายไฟปกติ';
+            }
+        }
+
+        function renderMeterList() {
+            const container = document.getElementById('meterList');
+            if (meterDatabase.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">ไม่มีข้อมูลมิเตอร์</div>`;
+                return;
+            }
+
+            container.innerHTML = meterDatabase.map(item => `
+                <button onclick="quickSearch('${escapeHtml(item.id)}')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition-colors flex items-center justify-between group">
+                    <div class="min-w-0 pr-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-800 text-sm group-hover:text-pea-700">${escapeHtml(item.id)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-600 font-medium border border-red-100">ไฟดับ</span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(maskDetail(item.detail || 'พื้นที่ได้รับผลกระทบ'))}</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 group-hover:text-pea-500 flex-shrink-0"></i>
+                </button>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function handleSearch(e) {
+            e.preventDefault();
+            const query = document.getElementById('meterInput').value.trim();
+            if (!query) {
+                showToast('กรุณากรอกหมายเลขมิเตอร์ที่ต้องการค้นหา');
+                return;
+            }
+
+            const qLower = query.toLowerCase();
+            // ค้นหาแบบตรงกับหมายเลขมิเตอร์ (ID) ทุกตัวอักษร/ตัวเลขเท่านั้น (Exact Match)
+            const matches = meterDatabase.filter(item =>
+                item.id.trim().toLowerCase() === qLower
+            );
+
+            const resultContainer = document.getElementById('resultContainer');
+            resultContainer.classList.remove('hidden');
+
+            const isAffected = matches.length > 0;
+
+            if (isAffected) {
+                const matchListHtml = matches.map(m => `
+                    <div class="bg-white/80 rounded-xl p-3 border border-red-200 flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-red-900 text-sm sm:text-base">${escapeHtml(m.id)}</div>
+                            <div class="text-xs text-red-700">${escapeHtml(maskDetail(m.detail || 'อ้างอิงจากแผนที่พื้นที่ไฟดับ'))}</div>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2.5 py-1 bg-red-100 text-red-700 rounded-lg">ตรงกับข้อมูล</span>
+                    </div>
+                `).join('');
+
+                resultContainer.innerHTML = `
+                    <div class="bg-red-50 border-2 border-red-400 animate-pulse-border rounded-2xl p-5 sm:p-6 text-center space-y-4 shadow-sm">
+                        <div class="mx-auto w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center">
+                            <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-bold text-red-700">ได้รับผลกระทบไฟฟ้าดับ</h3>
+                            <p class="text-sm text-red-600 mt-1">พบหมายเลขมิเตอร์ <strong>"${escapeHtml(query)}"</strong> ตรงกับรายการพื้นที่ได้รับผลกระทบ</p>
+                        </div>
+                        <div class="space-y-2 max-w-md mx-auto">
+                            ${matchListHtml}
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultContainer.innerHTML = `
+                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-5 sm:p-6 text-center space-y-3 shadow-sm">
+                        <div class="mx-auto w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
+                            <i data-lucide="check-circle" class="w-8 h-8"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-emerald-800">ไม่พบข้อมูลในรายการพื้นที่ไฟดับ</h3>
+                            <p class="text-sm text-emerald-700 mt-1">ไม่พบหมายเลข <strong>"${escapeHtml(query)}"</strong> ในฐานข้อมูลอ้างอิงปัจจุบัน</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            saveToLocalStorage();
+        }
+
+        function quickSearch(value) {
+            const input = document.getElementById('meterInput');
+            input.value = value;
+            document.getElementById('clearBtn').classList.remove('hidden');
+            handleSearch(new Event('submit'));
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('meterInput');
+            input.value = '';
+            document.getElementById('clearBtn').classList.add('hidden');
+            document.getElementById('resultContainer').classList.add('hidden');
+            input.focus();
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+        }
+
+        function openImportModal() {
+            const modal = document.getElementById('importModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeImportModal() {
+            const modal = document.getElementById('importModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openAddMeterModal() {
+            const modal = document.getElementById('addMeterModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddMeterModal() {
+            const modal = document.getElementById('addMeterModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openBillSampleModal() {
+            const modal = document.getElementById('billSampleModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeBillSampleModal() {
+            const modal = document.getElementById('billSampleModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAddSingleMeter(e) {
+            e.preventDefault();
+            const id = document.getElementById('newMeterId').value.trim();
+            const detail = document.getElementById('newMeterDetail').value.trim() || 'เพิ่มโดยผู้ใช้';
+            if (!id) return;
+
+            meterDatabase.unshift({ id, detail, source: 'กำหนดเอง' });
+            saveToLocalStorage();
+            updateCountBadge();
+            renderMeterList();
+            document.getElementById('newMeterId').value = '';
+            document.getElementById('newMeterDetail').value = '';
+            closeAddMeterModal();
+            showToast(`เพิ่มหมายเลขมิเตอร์ "${id}" เรียบร้อยแล้ว`);
+        }
+
+        // Import Excel (.xlsx/.xls) / KML / CSV File
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const fileNameLower = file.name.toLowerCase();
+
+            // กรณีเป็นไฟล์ Excel (.xlsx / .xls)
+            if (fileNameLower.endsWith('.xlsx') || fileNameLower.endsWith('.xls')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        // แปลงเป็น Array ของแต่ละแถว (header: 1) เพื่อให้อ้างอิงคอลัมน์ตามตัวอักษร AH, AI, AJ ได้แม่นยำ
+                        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+                        if (rows.length === 0) {
+                            showToast('ไม่พบข้อมูลในไฟล์ Excel นี้');
+                            event.target.value = '';
+                            return;
+                        }
+
+                        // ค้นหาตำแหน่งแถวหัวตารางและคอลัมน์ "PEA มิเตอร์"
+                        let headerRowIndex = 0;
+                        let meterColIndex = -1;
+                        const colAH = XLSX.utils.decode_col('AH'); // 33
+                        const colAI = XLSX.utils.decode_col('AI'); // 34
+                        const colAJ = XLSX.utils.decode_col('AJ'); // 35
+
+                        for (let r = 0; r < Math.min(10, rows.length); r++) {
+                            const row = rows[r];
+                            for (let c = 0; c < row.length; c++) {
+                                const cellText = String(row[c] || '').replace(/\s+/g, ' ').trim();
+                                if (cellText.includes('PEA') && cellText.includes('มิเตอร์')) {
+                                    headerRowIndex = r;
+                                    meterColIndex = c;
+                                    break;
+                                }
+                            }
+                            if (meterColIndex !== -1) break;
+                        }
+
+                        // หากไม่พบคำว่า "PEA มิเตอร์" ตรงๆ ให้ลองหาคำว่า "มิเตอร์" หรือ "PEA"
+                        if (meterColIndex === -1) {
+                            const headerRow = rows[0] || [];
+                            for (let c = 0; c < headerRow.length; c++) {
+                                const cellText = String(headerRow[c] || '').toLowerCase();
+                                if (cellText.includes('มิเตอร์') || cellText.includes('meter')) {
+                                    meterColIndex = c;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (meterColIndex === -1) {
+                            showToast('ไม่พบคอลัมน์ "PEA มิเตอร์" ในไฟล์ Excel');
+                            event.target.value = '';
+                            return;
+                        }
+
+                        let importedCount = 0;
+                        const newEntries = [];
+
+                        for (let r = headerRowIndex + 1; r < rows.length; r++) {
+                            const row = rows[r];
+                            const rawId = row[meterColIndex];
+                            const id = String(rawId !== undefined && rawId !== null ? rawId : '').trim();
+                            if (!id) continue;
+
+                            const valAH = String(row[colAH] || '').trim();
+                            const valAI = String(row[colAI] || '').trim();
+                            const valAJ = String(row[colAJ] || '').trim();
+
+                            const detailParts = [valAH, valAI, valAJ].filter(Boolean);
+                            const detail = detailParts.length > 0 ? detailParts.join(' | ') : 'นำเข้าจากไฟล์ Excel';
+
+                            newEntries.push({ id, detail, source: 'Excel' });
+                            importedCount++;
+                        }
+
+                        if (importedCount > 0) {
+                            meterDatabase = [...newEntries, ...meterDatabase];
+                            saveToLocalStorage();
+                            updateCountBadge();
+                            renderMeterList();
+                            closeImportModal();
+                            showToast(`นำเข้าข้อมูลจาก Excel สำเร็จ ${importedCount} รายการ`);
+                        } else {
+                            showToast('ไม่พบหมายเลขมิเตอร์ที่นำเข้าได้ในคอลัมน์ PEA มิเตอร์');
+                        }
+                    } catch (err) {
+                        console.error('Excel parse error:', err);
+                        showToast('เกิดข้อผิดพลาดในการอ่านไฟล์ Excel');
+                    }
+                    event.target.value = '';
+                };
+                reader.readAsArrayBuffer(file);
+                return;
+            }
+
+            // กรณีเป็นไฟล์ KML / CSV / TXT
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                let importedCount = 0;
+
+                if (file.name.toLowerCase().endsWith('.kml')) {
+                    // Parse KML XML
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(content, 'text/xml');
+                    const placemarks = xmlDoc.getElementsByTagName('Placemark');
+                    for (let i = 0; i < placemarks.length; i++) {
+                        const nameNode = placemarks[i].getElementsByTagName('name')[0];
+                        const descNode = placemarks[i].getElementsByTagName('description')[0];
+                        const name = nameNode ? nameNode.textContent.trim() : '';
+                        const desc = descNode ? descNode.textContent.replace(/<[^>]*>?/gm, '').trim() : 'นำเข้าจากไฟล์ KML';
+                        if (name) {
+                            meterDatabase.unshift({ id: name, detail: desc, source: 'KML' });
+                            importedCount++;
+                        }
+                    }
+                } else {
+                    // Parse CSV or TXT
+                    const lines = content.split(/\r?\n/);
+                    lines.forEach((line, idx) => {
+                        const clean = line.trim();
+                        if (!clean || (idx === 0 && clean.toLowerCase().includes('name'))) return;
+                        const parts = clean.split(',');
+                        const id = parts[0].replace(/"/g, '').trim();
+                        const detail = parts.slice(1).join(' ').replace(/"/g, '').trim() || 'นำเข้าจากไฟล์';
+                        if (id) {
+                            meterDatabase.unshift({ id, detail, source: 'CSV' });
+                            importedCount++;
+                        }
+                    });
+                }
+
+                if (importedCount > 0) {
+                    saveToLocalStorage();
+                    updateCountBadge();
+                    renderMeterList();
+                    closeImportModal();
+                    showToast(`นำเข้าข้อมูลสำเร็จ ${importedCount} รายการ`);
+                } else {
+                    showToast('ไม่พบข้อมูลที่สามารถนำเข้าได้ในไฟล์นี้');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // Bulk Paste
+        function handleBulkPaste() {
+            const text = document.getElementById('bulkPasteInput').value.trim();
+            if (!text) {
+                showToast('กรุณาวางรายการมิเตอร์ก่อนกดบันทึก');
+                return;
+            }
+            const lines = text.split(/\r?\n/);
+            let count = 0;
+            lines.forEach(line => {
+                const clean = line.trim();
+                if (clean) {
+                    const parts = clean.split(/\s+/);
+                    const id = parts[0];
+                    const detail = parts.slice(1).join(' ') || 'เพิ่มจากรายการชุด';
+                    meterDatabase.unshift({ id, detail, source: 'กำหนดเอง' });
+                    count++;
+                }
+            });
+
+            if (count > 0) {
+                saveToLocalStorage();
+                updateCountBadge();
+                renderMeterList();
+                document.getElementById('bulkPasteInput').value = '';
+                closeImportModal();
+                showToast(`เพิ่มข้อมูลจำนวน ${count} รายการแล้ว`);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function maskDetail(str) {
+            const text = String(str || '');
+            if (text.length <= 7) return text;
+            return text.slice(0, 7) + '*'.repeat(text.length - 7);
+        }
+    </script>
+</body>
+</html>
